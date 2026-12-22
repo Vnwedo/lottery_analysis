@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lotto/Keno Processor</title>
+    <link rel="stylesheet" href="style.css"> 
+</head>
+<body>
+
+    <div class="container">
+        <h1>🔢 Lotto/Keno Data Processor</h1>
+
+        <form id="fileForm">
+            <div class="form-group">
+                <label for="kenoFile">Upload BelgiumKeno.txt:</label>
+                <input type="file" id="kenoFile" accept=".txt" required>
+            </div>
+
+            <div class="form-group">
+                <label for="dailyLottoFile">Upload dailyLotto.txt:</label>
+                <input type="file" id="dailyLottoFile" accept=".txt" required>
+            </div>
+
+            <div class="form-group-inline">
+                <label for="initialDraw">From Draw #:</label>
+                <input type="number" id="initialDraw" value="1" min="1" required>
+            </div>
+
+            <div class="form-group-inline">
+                <label for="finalDraw">To Draw #:</label>
+                <input type="number" id="finalDraw" value="1" min="1" required>
+            </div>
+
+            <button type="submit">Process Data</button>
+        </form>
+
+        <div id="loading" class="hidden status-message">
+            <p>Processing data, please wait...</p>
+        </div>
+
+        <div id="errorContainer" class="hidden status-message error">
+            <p>❌ Error:</p>
+            <p id="errorMessage"></p>
+        </div>
+        
+        <hr>
+
+        <div id="resultsContainer" class="hidden status-message success">
+            <p id="resultsOutput">Processing complete!</p>
+            <p id="duration"></p>
+            
+            <button 
+                id="downloadButton" 
+                class="hidden" 
+                onclick="handleDownloadClick()">
+                ⬇️ Download Positions.txt
+            </button>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

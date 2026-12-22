@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exclude December 25th Dates</title>
+        <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for Inter font and general layout */
+        body {
+            font-family: "Inter", sans-serif;
+            background-color: #f0f4f8; /* Light blue-gray background */
+            display: flex;
+            justify-content: center;
+            align-items: flex-start; /* Align items to the start to prevent vertical centering issues on smaller content */
+            min-height: 100vh;
+            padding: 2rem;
+            box-sizing: border-box;
+        }
+        .container {
+            background-color: #ffffff;
+            padding: 2.5rem;
+            border-radius: 1rem; /* More rounded corners */
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1); /* Softer shadow */
+            max-width: 900px; /* Increased max-width */
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+        textarea {
+            min-height: 150px; /* Increased min-height for text areas */
+            resize: vertical; /* Allow vertical resizing */
+        }
+        /* Style for the button */
+        button {
+            transition: all 0.2s ease-in-out;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+        button:active {
+            transform: translateY(0);
+            box-shadow: none;
+        }
+        input[type="file"] {
+            padding: 0.75rem;
+            border: 1px solid #d1d5db;
+            border-radius: 0.5rem;
+            background-color: #f9fafb;
+            cursor: pointer;
+            transition: border-color 0.2s ease-in-out;
+        }
+        input[type="file"]:hover {
+            border-color: #9ca3af;
+        }
+        input[type="file"]::file-selector-button {
+            background-color: #3b82f6;
+            color: white;
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 0.375rem;
+            cursor: pointer;
+            transition: background-color 0.2s ease-in-out;
+            margin-right: 1rem;
+        }
+        input[type="file"]::file-selector-button:hover {
+            background-color: #2563eb;
+        }
+    </style>
+</head>
+<body class="antialiased">
+    <div class="container">
+        <h1 class="text-3xl font-extrabold text-gray-800 text-center mb-4">Exclude December 25th Entries</h1>
+
+        <div class="flex flex-col gap-2">
+            <label for="fileInput" class="text-lg font-semibold text-gray-700">Upload your file here:</label>
+            <input type="file" id="fileInput" accept=".txt,.csv" class="w-full">
+            <p class="text-sm text-gray-500">Or paste content below:</p>
+        </div>
+
+        <div class="flex flex-col gap-2">
+            <label for="inputFileContent" class="text-lg font-semibold text-gray-700">Paste your file content here:</label>
+            <textarea
+                id="inputFileContent"
+                class="w-full p-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-gray-800 text-base"
+                placeholder="Example:
+Draw Date,Winning Numbers
+2025-07-21,&quot;2, 7, 8, 11, 13, 15, 17, 20, 28, 39, 44, 46, 49, 56, 59, 63, 64, 65, 66, 67&quot;
+2025-12-25,&quot;1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20&quot;
+2025-07-19,&quot;3, 8, 13, 16, 19, 22, 24, 25, 26, 37, 39, 48, 49, 50, 54, 56, 58, 64, 68, 69&quot;"
+            ></textarea>
+        </div>
+
+        <button
+            id="filterButton"
+            class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg shadow-md text-lg self-center"
+        >
+            Filter Dates
+        </button>
+
+        <div class="flex flex-col gap-2">
+            <label for="outputFileContent" class="text-lg font-semibold text-gray-700">Filtered Content:</label>
+            <textarea
+                id="outputFileContent"
+                class="w-full p-4 border border-gray-300 rounded-lg bg-gray-50 text-gray-800 text-base"
+                readonly
+                placeholder="Filtered content will appear here..."
+            ></textarea>
+        </div>
+        
+        <button
+            id="downloadButton"
+            class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-lg shadow-md text-lg self-center disabled:bg-gray-400 disabled:cursor-not-allowed"
+            disabled
+        >
+            Download Filtered File (.csv)
+        </button>
+
+        <div id="messageBox" class="hidden p-4 mt-4 rounded-lg text-white font-medium text-center" role="alert"></div>
+    </div>
+
+<script>
+    // Get references to the DOM elements
+    const fileInput = document.getElementById('fileInput');
+    const inputFileContent = document.getElementById('inputFileContent');
+    const filterButton = document.getElementById('filterButton');
+    const outputFileContent = document.getElementById('outputFileContent');
+    const downloadButton = document.getElementById('downloadButton');
+    const messageBox = document.getElementById('messageBox');
+    
+    // Global variable to store the original base filename
+    let originalBaseFilename = null;
+
+    /**
+     * Displays a message in the message box.
+     * @param {string} message - The message to display.
+     * @param {string} type - The type of message ('success' or 'error').
+     */
+    function showMessage(message, type) {
+        messageBox.textContent = message;
+        messageBox.classList.remove('hidden', 'bg-green-500', 'bg-red-500');
+        if (type === 'success') {
+            messageBox.classList.add('bg-green-500');
+        } else if (type === 'error') {
+            messageBox.classList.add('bg-red-500');
+        }
+        // Hide message after 5 seconds
+        setTimeout(() => {
+            messageBox.classList.add('hidden');
+        }, 5000);
+    }
+
+    /**
+     * Filters the provided content to remove lines with a draw date of December 25th.
+     * @param {string} content - The raw string content to filter.
+     * @returns {string} The filtered content.
+     */
+    function filterContentByDate(content) {
+        // Split the input into lines
+        const lines = content.split('\n');
+
+        // The first line is the header, always keep it if it exists
+        const header = lines.length > 0 ? lines[0] : '';
+        const filteredLines = [header];
+
+        // Process data lines (skip header)
+        for (let i = 1; i < lines.length; i++) {
+            const line = lines[i];
+            // Skip empty lines
+            if (!line.trim()) {
+                continue;
+            }
+
+            // Extract the date part (e.g., "2025-07-21")
+            const parts = line.split(',');
+            if (parts.length > 0) {
+                const dateString = parts[0].trim();
+                try {
+                    // Create a Date object. Note: Month is 0-indexed (0 for Jan, 11 for Dec)
+                    const date = new Date(dateString);
+
+                    // Check if the date is valid and if it's December 25th
+                    // getMonth() returns 0-11, getDate() returns 1-31
+                    if (isNaN(date.getTime())) {
+                        // Handle invalid date format in the line
+                        console.warn(`Skipping line due to invalid date format: ${line}`);
+                        filteredLines.push(line); // Keep invalid lines in the output
+                    } else if (date.getMonth() === 11 && date.getDate() === 25) {
+                        // This is December 25th, so we skip this line
+                        console.log(`Removed line: ${line}`);
+                    } else {
+                        // Not December 25th, keep the line
+                        filteredLines.push(line);
+                    }
+                } catch (e) {
+                    console.error(`Error processing line: ${line}, Error: ${e.message}`);
+                    filteredLines.push(line); // Keep line if error occurs during date parsing
+                }
+            } else {
+                // If a line doesn't even have a comma, it's likely malformed, keep it
+                filteredLines.push(line);
+            }
+        }
+
+        return filteredLines.join('\n').trim();
+    }
+    
+    /**
+     * Triggers a download of the text content as a file.
+     * @param {string} content - The content to be downloaded.
+     * @param {string} filename - The name of the file to save.
+     * @param {string} type - The MIME type of the file.
+     */
+    function downloadFile(content, filename, type) {
+        const blob = new Blob([content], { type: type });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url); // Clean up
+    }
+
+    /**
+     * Event listener for the filter button click.
+     */
+    filterButton.addEventListener('click', () => {
+        outputFileContent.value = ''; // Clear previous output
+        downloadButton.disabled = true; // Disable download button initially
+        messageBox.classList.add('hidden'); // Hide previous messages
+        originalBaseFilename = null; // Clear previous filename reference
+
+        const file = fileInput.files[0];
+        const inputData = inputFileContent.value.trim();
+
+        if (file) {
+            // Store the base filename if a file is uploaded
+            const filenameParts = file.name.split('.');
+            if (filenameParts.length > 1) {
+                // Take everything before the last dot
+                originalBaseFilename = filenameParts.slice(0, -1).join('.'); 
+            } else {
+                originalBaseFilename = file.name;
+            }
+            
+            // If a file is selected, read its content
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const fileContent = e.target.result;
+                    const filtered = filterContentByDate(fileContent);
+                    outputFileContent.value = filtered;
+                    if (filtered.trim().length > 0) {
+                        downloadButton.disabled = false;
+                    }
+                    showMessage('File processed and dates filtered successfully!', 'success');
+                } catch (error) {
+                    console.error("Error reading or processing file:", error);
+                    showMessage('Error processing file. Please check the file format.', 'error');
+                }
+            };
+            reader.onerror = () => {
+                showMessage('Error reading file. Please try again.', 'error');
+            };
+            reader.readAsText(file);
+        } else if (inputData) {
+            // If no file, but text is pasted, process the text area content
+            const filtered = filterContentByDate(inputData);
+            outputFileContent.value = filtered;
+            if (filtered.trim().length > 0) {
+                downloadButton.disabled = false;
+            }
+            showMessage('Pasted content filtered successfully!', 'success');
+        } else {
+            // If neither file nor text is provided
+            showMessage('Please upload a file or paste content into the input area.', 'error');
+        }
+    });
+    
+    // EVENT LISTENER for the download button
+    downloadButton.addEventListener('click', () => {
+        const content = outputFileContent.value;
+        if (content.trim()) {
+            let filename;
+            if (originalBaseFilename) {
+                // Use the original filename + '_filtered'
+                filename = `${originalBaseFilename}_filtered.csv`;
+            } else {
+                // Default to timestamp if input was pasted text
+                const now = new Date();
+                const timestamp = now.toISOString().slice(0, 19).replace(/[-:T]/g, '');
+                filename = `filtered_content_${timestamp}.csv`;
+            }
+            downloadFile(content, filename, 'text/csv');
+            showMessage('File download initiated!', 'success');
+        } else {
+            showMessage('No filtered content to download.', 'error');
+        }
+    });
+
+    // Event listener to clear textarea if file is selected
+    fileInput.addEventListener('change', () => {
+        if (fileInput.files.length > 0) {
+            inputFileContent.value = ''; // Clear textarea if a file is chosen
+        }
+    });
+
+    // Event listener to clear file input if text is typed
+    inputFileContent.addEventListener('input', () => {
+        if (inputFileContent.value.trim() !== '') {
+            fileInput.value = ''; // Clear file input if text is typed
+        }
+    });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Keno Draw Analysis Tool</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Keno Draw Frequency Analyzer</h1>
+        <p>Upload the data files and configure the analysis parameters.</p>
+
+        <div class="file-upload-section">
+            <div class="input-group">
+                <label for="kenoFile">1. Upload Keno File (e.g., BelgiumKeno.txt):</label>
+                <input type="file" id="kenoFile" accept=".txt">
+                <span class="note">(This file is read but **not** used in the core frequency logic.)</span>
+            </div>
+            <div class="input-group">
+                <label for="resultsFile">2. Upload Results File (e.g., ResultsWithoutSpaces.txt):</label>
+                <input type="file" id="resultsFile" accept=".txt">
+                <span class="note">(This is the primary data source, expected format: `[n1,n2,n3,...];[m1,m2,m3,...];...`)</span>
+            </div>
+        </div>
+
+        <div class="config-section">
+            <h2>Analysis Parameters</h2>
+            <div class="param-group">
+                <label for="maxDrawsToConsider">Window Size (Max Draws to Consider):</label>
+                <input type="number" id="maxDrawsToConsider" value="10" min="1">
+            </div>
+            <div class="param-group">
+                <label for="targetRepetitions">Target Repetitions (Minimum frequency):</label>
+                <input type="number" id="targetRepetitions" value="10" min="1">
+            </div>
+        </div>
+        
+        <button id="runAnalysisBtn">Run Analysis</button>
+
+        <div class="output-section">
+            <h2>Analysis Results</h2>
+            <pre id="output"></pre>
+            <button id="downloadBtn" disabled>Download Output File</button>
+        </div>
+
+        <div id="status"></div>
+    </div>
+    <script src="script.js"></script>
+</body>
+</html>

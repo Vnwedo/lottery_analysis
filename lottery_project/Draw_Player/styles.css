@@ -1,0 +1,75 @@
+/* General Body and Typography */
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin: 40px;
+    padding: 0;
+    background-color: #f0f2f5;
+    color: #333;
+}
+
+h1 {
+    color: #004d99;
+    border-bottom: 2px solid #007bff;
+    padding-bottom: 10px;
+}
+
+h2 {
+    color: #007bff;
+    margin-top: 30px;
+}
+
+/* File Upload Section Styling */
+.file-upload-group {
+    margin-bottom: 15px;
+    padding: 10px;
+    background-color: #ffffff;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+}
+
+label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 5px;
+}
+
+input[type="file"] {
+    margin: 5px 0 0 0;
+    padding: 5px;
+    border: none;
+    background-color: #f9f9f9;
+    border-radius: 3px;
+    width: 100%; /* Make input take full width of container */
+    box-sizing: border-box;
+}
+
+/* Button Styling */
+button {
+    padding: 12px 25px;
+    background-color: #28a745; /* A pleasant green */
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: bold;
+    transition: background-color 0.3s ease;
+    margin-top: 20px;
+}
+
+button:hover {
+    background-color: #1e7e34;
+}
+
+/* Output Area Styling */
+#output {
+    margin-top: 20px;
+    padding: 15px;
+    border: 1px solid #007bff;
+    background-color: #e9f5ff; /* Light blue background for results */
+    white-space: pre-wrap; /* Keeps the line breaks from JavaScript output */
+    border-radius: 5px;
+    min-height: 100px; /* Ensures space for content */
+    font-family: monospace; /* Monospace font for data display */
+    font-size: 14px;
+}

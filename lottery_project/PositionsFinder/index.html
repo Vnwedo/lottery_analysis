@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Keno File Processor (Client-Side)</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="container">
+      <h1>🔢 Keno Data Processor</h1>
+      <form id="fileForm">
+        <label for="kenoFile">Keno File (.txt):</label>
+        <input
+          type="file"
+          id="kenoFile"
+          name="kenoFile"
+          accept=".txt"
+          required
+        />
+
+        <label for="dailyLottoFile">Upload Daily Lotto File (.txt):</label>
+        <input
+          type="file"
+          id="dailyLottoFile"
+          name="dailyLottoFile"
+          accept=".txt"
+          required
+        />
+
+        <label for="initialDraw">From which draw:</label>
+        <input
+          type="number"
+          id="initialDraw"
+          name="initialDraw"
+          min="1"
+          required
+        />
+
+        <label for="finalDraw">To which draw:</label>
+        <input type="number" id="finalDraw" name="finalDraw" min="1" required />
+
+        <button type="submit" id="processButton">Process Files</button>
+        <div id="loading" class="hidden">Processing...</div>
+      </form>
+
+      <div id="resultsContainer" class="hidden">
+        <h2>✅ Results</h2>
+        <p id="duration"></p>
+        <pre id="resultsOutput"></pre>
+                <button id="downloadButton">⬇️ Download Positions.txt</button>
+      </div>
+
+      <div id="errorContainer" class="hidden">
+        <h2>🛑 Error</h2>
+        <p id="errorMessage"></p>
+      </div>
+    </div>
+    <script src="script.js"></script>
+  </body>
+</html>
