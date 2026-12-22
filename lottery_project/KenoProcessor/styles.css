@@ -1,0 +1,86 @@
+/* General Body and Typography */
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin: 40px auto;
+    max-width: 800px; /* Restrict width for better readability */
+    padding: 0 20px;
+    background-color: #f0f2f5;
+    color: #333;
+    line-height: 1.6;
+}
+
+h1 {
+    color: #004d99;
+    border-bottom: 2px solid #007bff;
+    padding-bottom: 10px;
+}
+
+h2 {
+    color: #007bff;
+    margin-top: 30px;
+}
+
+/* File Upload Section Styling */
+label {
+    display: block;
+    font-weight: bold;
+    margin-top: 15px;
+    margin-bottom: 5px;
+}
+
+input[type="file"] {
+    display: block;
+    width: 100%;
+    padding: 10px;
+    background-color: #ffffff;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    box-sizing: border-box;
+}
+
+/* Button Container/Grouping */
+.button-group {
+    display: flex;
+    gap: 10px;
+    margin-top: 25px;
+}
+
+/* Primary Button Styling */
+button {
+    padding: 12px 25px;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: bold;
+    transition: background-color 0.3s ease;
+}
+
+button:hover {
+    filter: brightness(90%); /* Simple hover effect for all buttons */
+}
+
+/* Specific Button Colors */
+#processBtn {
+    background-color: #28a745; /* Green */
+}
+
+#downloadButton {
+    background-color: #007bff; /* Blue */
+}
+
+/* Output Area Styling */
+#output {
+    margin-top: 20px;
+    padding: 20px;
+    border: 1px solid #ccc;
+    background-color: #fff;
+    white-space: pre-wrap;
+    border-radius: 5px;
+    min-height: 150px;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 13px;
+    color: #444;
+    overflow-x: auto;
+}

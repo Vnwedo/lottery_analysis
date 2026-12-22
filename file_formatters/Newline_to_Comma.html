@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Newline to Comma Converter</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for the Inter font */
+        body {
+            font-family: "Inter", sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white p-8 rounded-xl shadow-lg w-full max-w-2xl">
+        <h1 class="text-3xl font-bold text-gray-800 mb-6 text-center">
+            Newline to Comma Converter
+        </h1>
+
+        <p class="text-gray-600 mb-6 text-center">
+            Select a text file, and its content will be displayed below with all newline characters (`\n`) and surrounding whitespace replaced by commas (`,`).
+        </p>
+
+        <div class="mb-6">
+            <label for="fileInput" class="block text-gray-700 text-sm font-semibold mb-2">
+                Choose a text file:
+            </label>
+            <input
+                type="file"
+                id="fileInput"
+                accept=".txt"
+                class="block w-full text-sm text-gray-900 border border-gray-300 rounded-lg cursor-pointer bg-gray-50 focus:outline-none focus:border-blue-500"
+            />
+        </div>
+
+        <div class="mb-6">
+            <label for="outputArea" class="block text-gray-700 text-sm font-semibold mb-2">
+                Processed Content:
+            </label>
+            <textarea
+                id="outputArea"
+                class="w-full h-48 p-3 text-gray-800 border border-gray-300 rounded-lg bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-y"
+                readonly
+                placeholder="File content will appear here after processing..."
+            ></textarea>
+        </div>
+
+        <div class="flex justify-center">
+            <button
+                id="copyButton"
+                class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg shadow-md transition duration-300 ease-in-out transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50"
+            >
+                Copy to Clipboard
+            </button>
+        </div>
+
+        <div id="messageBox" class="mt-4 p-3 rounded-lg text-center hidden" role="alert">
+            <!-- Message will be displayed here -->
+        </div>
+    </div>
+
+    <script>
+        // Get references to the HTML elements
+        const fileInput = document.getElementById('fileInput');
+        const outputArea = document.getElementById('outputArea');
+        const copyButton = document.getElementById('copyButton');
+        const messageBox = document.getElementById('messageBox');
+
+        /**
+         * Displays a message in the message box.
+         * @param {string} message - The message to display.
+         * @param {string} type - The type of message ('success' or 'error').
+         */
+        function showMessage(message, type) {
+            messageBox.textContent = message;
+            messageBox.classList.remove('hidden', 'bg-green-100', 'text-green-800', 'bg-red-100', 'text-red-800');
+            if (type === 'success') {
+                messageBox.classList.add('bg-green-100', 'text-green-800');
+            } else if (type === 'error') {
+                messageBox.classList.add('bg-red-100', 'text-red-800');
+            }
+            // Hide message after 3 seconds
+            setTimeout(() => {
+                messageBox.classList.add('hidden');
+            }, 3000);
+        }
+
+        // Event listener for file input change
+        fileInput.addEventListener('change', (event) => {
+            const file = event.target.files[0]; // Get the selected file
+
+            if (file) {
+                // Create a new FileReader object
+                const reader = new FileReader();
+
+                // Define what happens when the file is loaded
+                reader.onload = (e) => {
+                    try {
+                        const fileContent = e.target.result; // Get the content of the file as a string
+                        // Replace all newline characters (\n) and any surrounding whitespace (\s*) with commas (,)
+                        // Using a regular expression with the 'g' flag for global replacement
+                        const processedContent = fileContent.replace(/\s*\n\s*/g, ',');
+                        outputArea.value = processedContent; // Display the processed content
+                        showMessage('File processed successfully!', 'success');
+                    } catch (error) {
+                        console.error('Error processing file:', error);
+                        outputArea.value = 'Error reading or processing file.';
+                        showMessage('Error processing file. Please try again.', 'error');
+                    }
+                };
+
+                // Define what happens if there's an error reading the file
+                reader.onerror = () => {
+                    console.error('Error reading file:', reader.error);
+                    outputArea.value = 'Could not read the file.';
+                    showMessage('Error reading file. Please try again.', 'error');
+                };
+
+                // Read the file as text
+                reader.readAsText(file);
+            } else {
+                outputArea.value = ''; // Clear output if no file is selected
+                showMessage('No file selected.', 'error');
+            }
+        });
+
+        // Event listener for the copy button
+        copyButton.addEventListener('click', () => {
+            if (outputArea.value) {
+                // Select the text in the textarea
+                outputArea.select();
+                outputArea.setSelectionRange(0, 99999); // For mobile devices
+
+                try {
+                    // Copy the text to the clipboard
+                    document.execCommand('copy');
+                    showMessage('Content copied to clipboard!', 'success');
+                } catch (err) {
+                    console.error('Failed to copy text: ', err);
+                    showMessage('Failed to copy content. Please copy manually.', 'error');
+                }
+            } else {
+                showMessage('No content to copy.', 'error');
+            }
+        });
+    </script>
+</body>
+</html>

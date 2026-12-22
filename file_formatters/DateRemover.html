@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Date Remover from File</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .container {
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            max-width: 600px;
+            width: 100%;
+            text-align: center;
+        }
+        input[type="file"] {
+            display: none; /* Hide the default file input */
+        }
+        .custom-file-upload {
+            display: inline-block;
+            padding: 12px 24px;
+            cursor: pointer;
+            background-color: #4f46e5; /* Indigo 600 */
+            color: white;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: background-color 0.3s ease;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+        .custom-file-upload:hover {
+            background-color: #4338ca; /* Indigo 700 */
+        }
+        button {
+            background-color: #10b981; /* Emerald 500 */
+            color: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: background-color 0.3s ease;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            margin-top: 10px;
+        }
+        button:hover {
+            background-color: #059669; /* Emerald 600 */
+        }
+        #previewCanvas {
+            border: 1px solid #e2e8f0; /* Gray 200 */
+            margin-top: 20px;
+            border-radius: 8px;
+            background-color: #f8fafc; /* Gray 50 */
+            width: 100%; /* Make canvas responsive */
+            height: auto; /* Maintain aspect ratio */
+            max-width: 300px; /* Limit max width for better display */
+            display: block; /* Remove extra space below canvas */
+            margin-left: auto;
+            margin-right: auto;
+        }
+        textarea {
+            width: 100%;
+            min-height: 250px;
+            padding: 15px;
+            border: 1px solid #e2e8f0; /* Gray 200 */
+            border-radius: 8px;
+            font-family: 'monospace';
+            font-size: 0.9em;
+            margin-top: 20px;
+            resize: vertical;
+            background-color: #f8fafc; /* Gray 50 */
+        }
+        .file-name {
+            margin-top: 10px;
+            font-size: 0.9em;
+            color: #64748b; /* Slate 500 */
+        }
+        .message-box {
+            background-color: #fefcbf; /* Yellow 100 */
+            color: #92400e; /* Yellow 800 */
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 15px;
+            display: none; /* Hidden by default */
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1 class="text-3xl font-bold text-gray-800 mb-6">Remove Dates from File</h1>
+
+        <label for="fileInput" class="custom-file-upload">
+            Choose File
+        </label>
+        <input type="file" id="fileInput" accept=".txt, .log, .csv">
+        <div id="fileName" class="file-name">No file chosen</div>
+
+        <h2 class="text-xl font-semibold text-gray-700 mt-6 mb-4">File Preview:</h2>
+        <canvas id="previewCanvas" width="300" height="200"></canvas>
+
+        <button id="processButton" class="mt-4">Remove Dates</button>
+
+        <div id="messageBox" class="message-box"></div>
+
+        <h2 class="text-xl font-semibold text-gray-700 mt-6 mb-4">Processed Output:</h2>
+        <textarea id="outputArea" placeholder="Processed content will appear here..." readonly></textarea>
+    </div>
+
+    <script>
+        // Get references to DOM elements
+        const fileInput = document.getElementById('fileInput');
+        const fileNameDisplay = document.getElementById('fileName');
+        const previewCanvas = document.getElementById('previewCanvas');
+        const ctx = previewCanvas.getContext('2d');
+        const processButton = document.getElementById('processButton');
+        const outputArea = document.getElementById('outputArea');
+        const messageBox = document.getElementById('messageBox');
+
+        let selectedFile = null; // Variable to store the selected file
+
+        /**
+         * Displays a message in the message box.
+         * @param {string} message - The message to display.
+         * @param {string} type - The type of message ('error', 'success', 'info').
+         */
+        function showMessage(message, type = 'info') {
+            messageBox.textContent = message;
+            messageBox.style.display = 'block';
+            if (type === 'error') {
+                messageBox.style.backgroundColor = '#fee2e2'; // Red 100
+                messageBox.style.color = '#991b1b'; // Red 800
+            } else if (type === 'success') {
+                messageBox.style.backgroundColor = '#d1fae5'; // Green 100
+                messageBox.style.color = '#065f46'; // Green 800
+            } else { // info
+                messageBox.style.backgroundColor = '#fefcbf'; // Yellow 100
+                messageBox.style.color = '#92400e'; // Yellow 800
+            }
+            // Hide the message after 5 seconds
+            setTimeout(() => {
+                messageBox.style.display = 'none';
+            }, 5000);
+        }
+
+        /**
+         * Draws the file preview on the canvas.
+         * @param {File | null} file - The selected file object, or null if no file.
+         */
+        function drawFilePreview(file) {
+            // Clear previous preview
+            ctx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+
+            if (file) {
+                // Set font for text
+                ctx.font = '16px Inter, sans-serif';
+                ctx.fillStyle = '#334155'; // Slate 700
+
+                // Display filename
+                ctx.fillText('File Selected:', 10, 30);
+                const fileName = file.name.length > 20 ? file.name.substring(0, 17) + '...' : file.name;
+                ctx.fillText(fileName, 10, 55);
+
+                // Draw a simple file icon (rectangle with folded corner)
+                ctx.strokeStyle = '#64748b'; // Slate 500
+                ctx.lineWidth = 2;
+                ctx.fillStyle = '#cbd5e1'; // Slate 300
+
+                const iconX = previewCanvas.width / 2 - 50;
+                const iconY = previewCanvas.height / 2 - 20;
+                const iconWidth = 100;
+                const iconHeight = 70;
+                const foldSize = 20;
+
+                // Draw main body of the file icon
+                ctx.beginPath();
+                ctx.rect(iconX, iconY, iconWidth, iconHeight);
+                ctx.fill();
+                ctx.stroke();
+
+                // Draw folded corner
+                ctx.beginPath();
+                ctx.moveTo(iconX + iconWidth - foldSize, iconY);
+                ctx.lineTo(iconX + iconWidth, iconY + foldSize);
+                ctx.lineTo(iconX + iconWidth, iconY);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Draw lines inside the file icon
+                ctx.strokeStyle = '#94a3b8'; // Slate 400
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(iconX + 15, iconY + 20);
+                ctx.lineTo(iconX + iconWidth - 15, iconY + 20);
+                ctx.moveTo(iconX + 15, iconY + 35);
+                ctx.lineTo(iconX + iconWidth - 15, iconY + 35);
+                ctx.moveTo(iconX + 15, iconY + 50);
+                ctx.lineTo(iconX + iconWidth - 15, iconY + 50);
+                ctx.stroke();
+
+            } else {
+                // Display "No file selected"
+                ctx.font = '16px Inter, sans-serif';
+                ctx.fillStyle = '#64748b'; // Slate 500
+                ctx.fillText('No file selected', 10, 30);
+
+                // Draw a faded placeholder icon
+                ctx.strokeStyle = '#e2e8f0'; // Gray 200
+                ctx.lineWidth = 2;
+                ctx.fillStyle = '#f1f5f9'; // Gray 100
+
+                const iconX = previewCanvas.width / 2 - 50;
+                const iconY = previewCanvas.height / 2 - 20;
+                const iconWidth = 100;
+                const iconHeight = 70;
+                const foldSize = 20;
+
+                ctx.beginPath();
+                ctx.rect(iconX, iconY, iconWidth, iconHeight);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(iconX + iconWidth - foldSize, iconY);
+                ctx.lineTo(iconX + iconWidth, iconY + foldSize);
+                ctx.lineTo(iconX + iconWidth, iconY);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            }
+        }
+
+        // Initial draw when the page loads
+        drawFilePreview(null);
+
+        // Event listener for when a file is selected.
+        fileInput.addEventListener('change', (event) => {
+            if (event.target.files.length > 0) {
+                selectedFile = event.target.files[0];
+                fileNameDisplay.textContent = `Selected: ${selectedFile.name}`;
+                outputArea.value = ''; // Clear previous output
+                drawFilePreview(selectedFile); // Update canvas preview
+                showMessage('File selected. Click "Remove Dates" to process.', 'info');
+            } else {
+                selectedFile = null;
+                fileNameDisplay.textContent = 'No file chosen';
+                outputArea.value = '';
+                drawFilePreview(null); // Clear canvas preview
+            }
+        });
+
+        /**
+         * Event listener for the "Remove Dates" button.
+         * Reads the file, removes the date from each line, and displays the result.
+         */
+        processButton.addEventListener('click', () => {
+            if (!selectedFile) {
+                showMessage('Please select a file first.', 'error');
+                return;
+            }
+
+            const reader = new FileReader();
+
+            // Event handler for when the file reading is complete
+            reader.onload = (e) => {
+                try {
+                    const fileContent = e.target.result;
+                    // Split the content into lines
+                    const lines = fileContent.split('\n');
+                    const processedLines = lines.map(line => {
+                        // Regex to match YYYY-MM-DD, at the beginning of the line
+                        // ^ asserts position at start of the string
+                        // \d{4} matches exactly 4 digits (for year)
+                        // - matches a literal hyphen
+                        // \d{2} matches exactly 2 digits (for month and day)
+                        // , matches a literal comma
+                        // \s* matches zero or more whitespace characters
+                        return line.replace(/^\d{4}-\d{2}-\d{2},\s*/, '');
+                    });
+                    const processedContent = processedLines.join('\n');
+                    outputArea.value = processedContent;
+                    showMessage('Dates removed successfully!', 'success');
+                } catch (error) {
+                    console.error('Error processing file:', error);
+                    showMessage('An error occurred while processing the file.', 'error');
+                }
+            };
+
+            // Event handler for when an error occurs during file reading
+            reader.onerror = (e) => {
+                console.error('FileReader error:', e);
+                showMessage('Failed to read the file. Please try again.', 'error');
+            };
+
+            // Read the file as text
+            reader.readAsText(selectedFile);
+        });
+
+        // Handle canvas resizing to maintain responsiveness
+        window.addEventListener('resize', () => {
+            // Redraw the current preview when the window is resized
+            const currentFile = fileInput.files.length > 0 ? fileInput.files[0] : null;
+            drawFilePreview(currentFile);
+        });
+    </script>
+</body>
+</html>

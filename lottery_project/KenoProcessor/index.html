@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lotto/Keno Draw Processor</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <h1>Lotto and Keno Draw Processor</h1>
+
+    <label for="kenoFile">Upload Keno draw history file:</label>
+    <input type="file" id="kenoFile" accept=".txt" />
+
+    <label for="lottoFile">Upload dailyLotto.txt:</label>
+    <input type="file" id="lottoFile" accept=".txt" />
+
+    <label for="positionFile">Upload Winning Positions file:</label>
+    <input type="file" id="positionFile" accept=".txt" />
+
+    <h2>Results:</h2>
+    <div class="button-group">
+      <button id="processBtn" onclick="processDraws()">Process Draws</button>
+      <button
+        id="downloadButton"
+        style="display: none"
+        onclick="downloadResults()"
+      >
+        Download Results
+      </button>
+    </div>
+    <div id="output">Processing Lottery and Keno Draws...</div>
+
+    <script src="processor.js"></script>
+  </body>
+</html>

@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Extract & Reverse CSV</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      body {
+        font-family: "Inter", sans-serif;
+        background-color: #f0f4f8;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        margin: 0;
+        padding: 20px;
+        box-sizing: border-box;
+      }
+      .container {
+        background-color: #ffffff;
+        padding: 30px;
+        border-radius: 12px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        max-width: 650px;
+        width: 100%;
+        text-align: center;
+      }
+      input[type="file"] {
+        display: none;
+      }
+      .custom-file-upload {
+        display: inline-block;
+        padding: 12px 24px;
+        cursor: pointer;
+        background-color: #4f46e5;
+        color: white;
+        border-radius: 8px;
+        font-weight: 600;
+        transition: background-color 0.3s ease;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+      }
+      .custom-file-upload:hover {
+        background-color: #4338ca;
+      }
+      button {
+        background-color: #10b981;
+        color: white;
+        padding: 12px 24px;
+        border-radius: 8px;
+        font-weight: 600;
+        transition: background-color 0.3s ease;
+        cursor: pointer;
+        border: none;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        margin: 5px;
+      }
+      button:hover {
+        background-color: #059669;
+      }
+      #downloadButton {
+        background-color: #3b82f6;
+        display: none;
+      }
+      #downloadButton:hover {
+        background-color: #2563eb;
+      }
+      textarea {
+        width: 100%;
+        min-height: 250px;
+        padding: 15px;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        font-family: "monospace";
+        font-size: 0.9em;
+        margin-top: 20px;
+        resize: vertical;
+        background-color: #f8fafc;
+        word-break: break-all;
+      }
+      .message-box {
+        padding: 10px;
+        border-radius: 8px;
+        margin-top: 15px;
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1 class="text-3xl font-bold text-gray-800 mb-6">Number Processor</h1>
+
+      <label for="fileInput" class="custom-file-upload"> Choose File </label>
+      <input type="file" id="fileInput" accept=".txt, .log, .csv" />
+      <div id="fileName" class="text-sm text-slate-500 mb-4">No file chosen</div>
+
+      <div class="flex justify-center gap-2">
+        <button id="processButton">Process & Combine</button>
+        <button id="downloadButton">Download Reversed CSV</button>
+      </div>
+
+      <div id="messageBox" class="message-box text-sm"></div>
+
+      <textarea id="outputArea" placeholder="Final comma-separated numbers will appear here..." readonly></textarea>
+    </div>
+
+    <script>
+      const fileInput = document.getElementById("fileInput");
+      const fileNameDisplay = document.getElementById("fileName");
+      const processButton = document.getElementById("processButton");
+      const outputArea = document.getElementById("outputArea");
+      const messageBox = document.getElementById("messageBox");
+      const downloadButton = document.getElementById("downloadButton");
+
+      let selectedFile = null;
+      let finalContent = "";
+
+      function showMessage(message, type = "info") {
+        messageBox.textContent = message;
+        messageBox.style.display = "block";
+        messageBox.style.backgroundColor = type === "error" ? "#fee2e2" : type === "success" ? "#d1fae5" : "#fefcbf";
+        messageBox.style.color = type === "error" ? "#991b1b" : type === "success" ? "#065f46" : "#92400e";
+        setTimeout(() => { messageBox.style.display = "none"; }, 5000);
+      }
+
+      fileInput.addEventListener("change", (e) => {
+        if (e.target.files.length > 0) {
+          selectedFile = e.target.files[0];
+          fileNameDisplay.textContent = `Selected: ${selectedFile.name}`;
+          outputArea.value = "";
+          downloadButton.style.display = "none";
+        }
+      });
+
+      processButton.addEventListener("click", () => {
+        if (!selectedFile) {
+          showMessage("Please select a file first.", "error");
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const fileContent = e.target.result;
+            let lines = fileContent.split("\n");
+
+            // 1. Remove Header
+            if (lines.length > 0) {
+              const firstLine = lines[0].trim();
+              if (firstLine.includes("Draw Date") && firstLine.includes("Winning Numbers")) {
+                lines.shift();
+              }
+            }
+
+            // 2. Extract & Clean (preserving inner spaces)
+            const extractedLines = lines.map(line => {
+              const parts = line.trim().split(",");
+              let nums = "";
+              if (parts.length >= 3) {
+                let p = parts[2].trim();
+                nums = p.startsWith('"') ? p.slice(1, -1) : p;
+              } else if (parts.length >= 2) {
+                let p = parts[1].trim();
+                nums = p.startsWith('"') ? p.slice(1, -1) : p;
+              }
+              return nums.replace(/,/g, " ").replace(/\s+/g, " ").trim();
+            }).filter(l => l !== "");
+
+            // 3. Reverse order of draws, then replace spaces/newlines with commas
+            finalContent = extractedLines.reverse()
+                                         .join(" ")
+                                         .split(/\s+/)
+                                         .filter(n => n !== "")
+                                         .join(",");
+
+            outputArea.value = finalContent;
+            
+            if (finalContent) {
+              showMessage("Lines reversed and combined with commas!", "success");
+              downloadButton.style.display = "inline-block";
+            } else {
+              showMessage("No numbers found.", "error");
+            }
+          } catch (err) {
+            showMessage("An error occurred.", "error");
+          }
+        };
+        reader.readAsText(selectedFile);
+      });
+
+      downloadButton.addEventListener("click", () => {
+        if (!selectedFile) return;
+
+        // Construct new filename: original_reversed.csv
+        const originalName = selectedFile.name;
+        const lastDotIndex = originalName.lastIndexOf(".");
+        const baseName = lastDotIndex !== -1 ? originalName.substring(0, lastDotIndex) : originalName;
+        const newFileName = `${baseName}_reversed.csv`;
+
+        const blob = new Blob([finalContent], { type: "text/csv" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = newFileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(a.href);
+      });
+    </script>
+  </body>
+</html>

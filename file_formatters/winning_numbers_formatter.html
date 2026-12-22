@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lotto Data Processor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .container {
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            max-width: 650px;
+            width: 100%;
+            text-align: center;
+        }
+        input[type="file"] {
+            display: none;
+        }
+        .custom-file-upload {
+            display: inline-block;
+            padding: 12px 24px;
+            cursor: pointer;
+            background-color: #4f46e5;
+            color: white;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+        .custom-file-upload:hover {
+            background-color: #4338ca;
+        }
+        button {
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+        button:active {
+            transform: scale(0.98);
+        }
+        #previewCanvas {
+            border: 1px solid #e2e8f0;
+            margin: 20px auto;
+            border-radius: 8px;
+            background-color: #f8fafc;
+            display: block;
+            max-width: 300px;
+        }
+        textarea {
+            width: 100%;
+            min-height: 200px;
+            padding: 15px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            font-family: 'monospace';
+            font-size: 0.9em;
+            margin-top: 15px;
+            resize: vertical;
+            background-color: #f8fafc;
+        }
+        .message-box {
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 15px;
+            display: none;
+            font-size: 0.9em;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1 class="text-3xl font-bold text-gray-800 mb-2">Lotto Data Processor</h1>
+        <p class="text-gray-500 mb-6">Extract winning numbers and format as a comma-separated list.</p>
+
+        <label for="fileInput" class="custom-file-upload">
+            Choose Source File
+        </label>
+        <input type="file" id="fileInput" accept=".txt, .log, .csv">
+        <div id="fileName" class="text-sm text-slate-500 mb-4">No file chosen</div>
+
+        <canvas id="previewCanvas" width="300" height="120"></canvas>
+
+        <div class="flex flex-wrap justify-center gap-3">
+            <button id="processButton" class="bg-emerald-500 hover:bg-emerald-600 text-white px-6 py-2 rounded-lg font-semibold">
+                Process & Extract
+            </button>
+            <button id="copyButton" class="bg-slate-600 hover:bg-slate-700 text-white px-6 py-2 rounded-lg font-semibold hidden">
+                Copy to Clipboard
+            </button>
+            <button id="downloadButton" class="bg-blue-500 hover:bg-blue-600 text-white px-6 py-2 rounded-lg font-semibold hidden">
+                Download .txt
+            </button>
+        </div>
+
+        <div id="messageBox" class="message-box"></div>
+
+        <textarea id="outputArea" placeholder="Formatted winning numbers will appear here..." readonly></textarea>
+    </div>
+
+    <script>
+        const fileInput = document.getElementById('fileInput');
+        const fileNameDisplay = document.getElementById('fileName');
+        const previewCanvas = document.getElementById('previewCanvas');
+        const ctx = previewCanvas.getContext('2d');
+        const processButton = document.getElementById('processButton');
+        const copyButton = document.getElementById('copyButton');
+        const downloadButton = document.getElementById('downloadButton');
+        const outputArea = document.getElementById('outputArea');
+        const messageBox = document.getElementById('messageBox');
+
+        let selectedFile = null;
+        let processedContentGlobal = '';
+
+        function showMessage(message, type = 'info') {
+            messageBox.textContent = message;
+            messageBox.style.display = 'block';
+            if (type === 'error') {
+                messageBox.style.backgroundColor = '#fee2e2';
+                messageBox.style.color = '#991b1b';
+            } else if (type === 'success') {
+                messageBox.style.backgroundColor = '#d1fae5';
+                messageBox.style.color = '#065f46';
+            } else {
+                messageBox.style.backgroundColor = '#fefcbf';
+                messageBox.style.color = '#92400e';
+            }
+            setTimeout(() => { messageBox.style.display = 'none'; }, 4000);
+        }
+
+        function drawFilePreview(file) {
+            ctx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+            ctx.font = '14px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            if (file) {
+                ctx.fillStyle = '#4f46e5';
+                ctx.fillText('File Ready', previewCanvas.width / 2, 40);
+                ctx.fillStyle = '#64748b';
+                const name = file.name.length > 25 ? file.name.substring(0, 22) + '...' : file.name;
+                ctx.fillText(name, previewCanvas.width / 2, 70);
+            } else {
+                ctx.fillStyle = '#cbd5e1';
+                ctx.fillText('Waiting for file...', previewCanvas.width / 2, 65);
+            }
+        }
+
+        drawFilePreview(null);
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                selectedFile = e.target.files[0];
+                fileNameDisplay.textContent = `Selected: ${selectedFile.name}`;
+                drawFilePreview(selectedFile);
+                outputArea.value = '';
+                copyButton.classList.add('hidden');
+                downloadButton.classList.add('hidden');
+            }
+        });
+
+        processButton.addEventListener('click', () => {
+            if (!selectedFile) {
+                showMessage('Please select a file first.', 'error');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const fileContent = e.target.result;
+                    let lines = fileContent.split('\n');
+
+                    // Filter and extract numbers
+                    const extracted = lines.map(line => {
+                        const trimmed = line.trim();
+                        if (!trimmed) return null;
+                        
+                        // Handle CSV style format: "Date","Numbers","Other"
+                        const match = trimmed.match(/,["]([^"]*)["](?:,|$)/);
+                        return match ? match[1].trim() : null;
+                    }).filter(val => val !== null);
+
+                    if (extracted.length > 0) {
+                        // COMBINED LOGIC: Join with commas instead of newlines
+                        processedContentGlobal = extracted.join(',');
+                        outputArea.value = processedContentGlobal;
+
+                        showMessage('Numbers extracted and comma-formatted!', 'success');
+                        copyButton.classList.remove('hidden');
+                        downloadButton.classList.remove('hidden');
+                    } else {
+                        showMessage('No matching data found in file.', 'error');
+                    }
+                } catch (err) {
+                    showMessage('Error processing file structure.', 'error');
+                }
+            };
+            reader.readAsText(selectedFile);
+        });
+
+        copyButton.addEventListener('click', () => {
+            outputArea.select();
+            document.execCommand('copy');
+            showMessage('Copied to clipboard!', 'success');
+        });
+
+        downloadButton.addEventListener('click', () => {
+            const blob = new Blob([processedContentGlobal], { type: 'text/plain' });
+            const a = document.createElement('a');
+            const name = selectedFile.name.split('.').slice(0, -1).join('.') + '_formatted.txt';
+            a.href = URL.createObjectURL(blob);
+            a.download = name;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(a.href);
+        });
+    </script>
+</body>
+</html>
